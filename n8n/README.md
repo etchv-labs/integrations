@@ -1,6 +1,6 @@
 # Etchv for n8n
 
-Submit watermark or detection jobs for images, PDFs, and videos, check their
+Submit watermark or detection jobs for images, PDFs and documents, check their
 status, then collect a file or detection JSON. The node uses an Etchv API key
 stored in n8n credentials.
 

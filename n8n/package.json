@@ -1,7 +1,7 @@
 {
   "name": "n8n-nodes-etchv",
   "engines": { "node": "24.x" },
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Etchv watermark and detection actions for n8n",
   "license": "MIT",
   "homepage": "https://etchv.com/docs/integrations/n8n?utm_source=n8n&utm_medium=package&utm_campaign=integrations",

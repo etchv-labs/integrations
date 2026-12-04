@@ -56,7 +56,7 @@
         "value": "on_create"
       }
     ],
-    "help": "Leave empty for the default: all at once for video and PDFs over 5 pages. Links for allowed domains always make copies when opened."
+    "help": "Leave empty for the default: all at once for PDFs over 5 pages. Links for allowed domains always make copies when opened."
   },
   {
     "name": "download_limit",

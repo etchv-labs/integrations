@@ -10,12 +10,8 @@
         "value": "images"
       },
       {
-        "label": "PDF",
+        "label": "Document",
         "value": "documents"
-      },
-      {
-        "label": "Video",
-        "value": "videos"
       }
     ]
   },

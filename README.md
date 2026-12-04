@@ -1,7 +1,7 @@
 # Etchv integrations
 
 Open-source connectors that bring Etchv's invisible watermarking and watermark
-detection for images, PDFs and video into the tools you already use.
+detection for images, PDFs and documents into the tools you already use.
 
 | Directory | What it is | Guide |
 | --- | --- | --- |

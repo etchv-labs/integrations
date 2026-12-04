@@ -13,8 +13,8 @@ test("connection check is authenticated and does not submit a billable operation
   assert.deepEqual(calls, ["https://api.etchv.com/auth/api-key"]);
 });
 
-test("all six async routes submit file bytes with one idempotency key", async () => {
-  for (const media of ["images", "documents", "videos"] as const) {
+test("all four async routes submit file bytes with one idempotency key", async () => {
+  for (const media of ["images", "documents"] as const) {
     for (const operation of ["embed", "detect"] as const) {
       const client = new EtchvClient("etchv_test", "https://api.etchv.com", async (url, init) => {
         assert.equal(String(url), `https://api.etchv.com/watermarks/${media}${operation === "detect" ? "/detect" : ""}/async`);
@@ -41,12 +41,12 @@ test("GPU requests add the accelerator parameter alongside storage options; CPU 
   const receipt = await client.submit({ ...base, media: "images", operation: "embed", accelerator: "gpu",
     storageDestinationId: "dst_" + "a".repeat(32), storageKey: "out/a.png" });
   assert.equal(receipt.accelerator_requested, "gpu");
-  await client.submit({ ...base, media: "videos", operation: "detect", accelerator: "gpu" });
+  await client.submit({ ...base, media: "images", operation: "detect", accelerator: "gpu" });
   await client.submit({ ...base, media: "documents", operation: "embed", accelerator: "cpu" });
   await client.submit({ ...base, media: "documents", operation: "detect", accelerator: "" });
   assert.deepEqual(urls, [
     `https://api.etchv.com/watermarks/images/async?storage_destination_id=dst_${"a".repeat(32)}&storage_key=out%2Fa.png&accelerator=gpu`,
-    "https://api.etchv.com/watermarks/videos/detect/async?accelerator=gpu",
+    "https://api.etchv.com/watermarks/images/detect/async?accelerator=gpu",
     "https://api.etchv.com/watermarks/documents/async",
     "https://api.etchv.com/watermarks/documents/detect/async",
   ]);
@@ -71,15 +71,14 @@ test("results report the accelerator that processed the job", async () => {
 });
 
 test("uploads are bounded per media type before any request", async () => {
-  assert.deepEqual(MAX_UPLOAD_MB, { images: 50, documents: 20, videos: 20 });
+  assert.deepEqual(MAX_UPLOAD_MB, { images: 50, documents: 20 });
   const client = new EtchvClient("etchv_test", "https://api.etchv.com", async () => {
     throw new Error("Must not upload an oversized file");
   });
-  const submit = (media: "images" | "documents" | "videos", size: number) => client.submit({ media, operation: "embed",
+  const submit = (media: "images" | "documents", size: number) => client.submit({ media, operation: "embed",
     filename: "source.bin", bytes: new Blob([new Uint8Array(size)]), data: { source: "record-1" }, idempotencyKey: "source_event_001" });
   await assert.rejects(submit("images", 50 * 1024 * 1024 + 1), /images up to 50 MB/);
-  await assert.rejects(submit("documents", 20 * 1024 * 1024 + 1), /PDFs up to 20 MB/);
-  await assert.rejects(submit("videos", 20 * 1024 * 1024 + 1), /videos up to 20 MB/);
+  await assert.rejects(submit("documents", 20 * 1024 * 1024 + 1), /documents up to 20 MB/);
   await assert.rejects(submit("images", 20 * 1024 * 1024 + 1), /Must not upload/);
 });
 
@@ -163,8 +162,8 @@ test("limits follow the operation: 50 MB to embed images, 192 MB to detect them"
   const client = new EtchvClient("etchv_test", "https://api.etchv.com", async () => { throw new Error("no request expected"); });
   await assert.rejects(client.submit({ media: "images", operation: "embed", filename: "a.png", bytes: new Blob([new Uint8Array(50 * 1024 * 1024 + 1)]),
     data: { a: 1 }, idempotencyKey: "source_event_003" }), /accepts images up to 50 MB/);
-  await assert.rejects(client.submit({ media: "videos", operation: "detect", filename: "a.mp4", bytes: new Blob([new Uint8Array(100 * 1024 * 1024 + 1)]),
-    idempotencyKey: "source_event_004" }), /checks videos up to 100 MB/);
+  await assert.rejects(client.submit({ media: "documents", operation: "detect", filename: "a.pdf", bytes: new Blob([new Uint8Array(64 * 1024 * 1024 + 1)]),
+    idempotencyKey: "source_event_004" }), /checks documents up to 64 MB/);
 });
 
 test("a refused upload raises with its status", async () => {
@@ -199,7 +198,7 @@ test("submitBatch creates one batch, uploads every file without the API key, the
     if (target.pathname === "/watermarks/batches") {
       assert.equal(headers.get("Idempotency-Key"), "batch_event_001");
       manifest = JSON.parse(String(init?.body));
-      return Response.json(batchView("draft", [0, 1, 2].map((index) => ({ index, filename: ["a.pdf", "b.png", "c.mov"][index], status: "pending",
+      return Response.json(batchView("draft", [0, 1, 2].map((index) => ({ index, filename: ["a.pdf", "b.png", "c.jpg"][index], status: "pending",
         upload: { method: "PUT", url: `https://uploads.etchv.com/x/upl_${index}?Signature=s`, expires_at: "2026-10-09T18:00:00Z" } }))), { status: 201 });
     }
     assert.equal(target.pathname, `/watermarks/batches/${batchId}/start`);
@@ -210,14 +209,14 @@ test("submitBatch creates one batch, uploads every file without the API key, the
     items: [
       { filename: "a.pdf", bytes: new Blob(["pdf"]), data: { recipient: "a" } },
       { filename: "b.png", bytes: new Blob(["png!"]), data: { recipient: "b" } },
-      { filename: "c.mov", bytes: new Blob(["mov"]), data: { recipient: "c" } },
+      { filename: "c.jpg", bytes: new Blob(["jpg"]), data: { recipient: "c" } },
     ],
   });
   assert.equal(batch.status, "starting");
   assert.deepEqual(manifest, { items: [
     { filename: "a.pdf", size: 3, data: { recipient: "a" } },
     { filename: "b.png", size: 4, data: { recipient: "b" } },
-    { filename: "c.mov", size: 3, data: { recipient: "c" } },
+    { filename: "c.jpg", size: 3, data: { recipient: "c" } },
   ], archive: true, accelerator: "gpu" });
   assert.equal(calls[0], "POST api.etchv.com/watermarks/batches");
   assert.deepEqual(calls.slice(1, 4).sort(), ["PUT uploads.etchv.com/x/upl_0", "PUT uploads.etchv.com/x/upl_1", "PUT uploads.etchv.com/x/upl_2"]);
@@ -232,11 +231,11 @@ test("submitBatch checks the 100-file cap and every file before any request", as
   await assert.rejects(submit([]), /1 to 100 files/);
   await assert.rejects(submit([file, { ...file, filename: "notes.txt" }]), /File 2 \(notes.txt\): batches take images/);
   await assert.rejects(submit([{ ...file, data: {} }]), /nonempty JSON object/);
-  await assert.rejects(submit([{ ...file, filename: "a.pdf", bytes: new Blob([new Uint8Array(20 * 1024 * 1024 + 1)]) }]), /PDFs up to 20 MB/);
+  await assert.rejects(submit([{ ...file, filename: "a.pdf", bytes: new Blob([new Uint8Array(20 * 1024 * 1024 + 1)]) }]), /documents up to 20 MB/);
   await assert.rejects(submit([file], { archive: true, storageDestinationId: "dst_" + "a".repeat(32) }), /cannot be combined/);
   await assert.rejects(client.submitBatch({ items: [file], idempotencyKey: "short" }), /Idempotency key/);
   assert.equal(batchMedia("Scan.TIFF"), "images");
-  assert.equal(batchMedia("clip.mov"), "videos");
+  assert.equal(batchMedia("clip.mov"), undefined);
   assert.equal(batchMedia("noext"), undefined);
   assert.equal(batchMedia("x.constructor"), undefined);
 });

@@ -2,6 +2,6 @@
   "name": "submit_watermark",
   "type": "action",
   "label": "Submit Watermark",
-  "description": "Submit an image, PDF, or video for watermarking and return a job receipt.",
+  "description": "Submit an image or document for watermarking and return a job receipt.",
   "connection": "etchv"
 }

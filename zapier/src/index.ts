@@ -41,7 +41,7 @@ async function sourceFile(url: string, media: Media, operation: Operation): Prom
   return new Blob(chunks, { type: response.headers.get("content-type") ?? "application/octet-stream" });
 }
 
-const mediaChoices = { images: "Image", documents: "PDF", videos: "Video" };
+const mediaChoices = { images: "Image", documents: "Document" };
 const jobFields = [
   { key: "media", label: "Media", required: true, choices: mediaChoices },
   { key: "file", label: "File", type: "file", required: true },
@@ -54,7 +54,7 @@ function submitAction(operation: Operation) {
   return {
     key: operation === "embed" ? "submit_watermark" : "submit_detection",
     noun: "Job",
-    display: { label: operation === "embed" ? "Submit Watermark" : "Submit Detection", description: `Submit an Etchv ${operation === "embed" ? "watermark" : "detection"} job for an image, PDF, or video.` },
+    display: { label: operation === "embed" ? "Submit Watermark" : "Submit Detection", description: `Submit an Etchv ${operation === "embed" ? "watermark" : "detection"} job for an image or document.` },
     operation: {
       inputFields: [...jobFields, ...(operation === "embed" ? [
         { key: "reference_data", label: "Reference data (JSON object)", required: true },
@@ -90,7 +90,7 @@ const submitBatch = {
   display: { label: "Submit Batch", description: `Watermark up to ${MAX_BATCH_ITEMS} files in one batch, each with its own reference data.` },
   operation: {
     inputFields: [
-      { key: "files", label: "Files", type: "file" as const, list: true, required: true, helpText: `Up to ${MAX_BATCH_ITEMS} images, PDFs, or MP4/MOV videos. Map line items from a previous step.` },
+      { key: "files", label: "Files", type: "file" as const, list: true, required: true, helpText: `Up to ${MAX_BATCH_ITEMS} images or PDFs. Map line items from a previous step.` },
       { key: "filenames", label: "Filenames", list: true, required: true, helpText: "One name per file, in the same order, with the extension (for example contract-acme.pdf)." },
       { key: "reference_data", label: "Reference data (JSON objects)", list: true, required: true, helpText: "One JSON object per file, in the same order, or a single object for every file." },
       { key: "idempotency_key", label: "Idempotency key", required: true, helpText: "Use a stable source event ID. Keep it unchanged when retrying so the same batch is returned." },
@@ -110,7 +110,7 @@ const submitBatch = {
       for (const [index, url] of files.entries()) {
         const filename = names[index];
         const media = batchMedia(filename);
-        if (!media) throw new Error(`File ${index + 1} (${filename}): batches take images, PDFs and MP4 or MOV videos, named with their extension.`);
+        if (!media) throw new Error(`File ${index + 1} (${filename}): batches take images and PDFs, named with their extension.`);
         const reference = references[references.length === 1 ? 0 : index];
         let data: Record<string, unknown>;
         try { data = JSON.parse(reference); } catch { throw new Error(`File ${index + 1} (${filename}): reference data is not valid JSON.`); }
@@ -157,7 +157,7 @@ const createLink = {
       { key: "recipients", label: "Recipients", list: true, helpText: "Email addresses only, without names, up to 100. Give recipients or allowed domains, not both." },
       { key: "allowed_domains", label: "Allowed domains", list: true, helpText: "Anyone with a confirmed email at exactly one of these domains may open the link, up to 10." },
       { key: "expires_at", label: "Expires at", type: "datetime" as const, helpText: "Default 30 days from now, or sooner if the source file expires first. At most a year." },
-      { key: "prepare", label: "Make copies", choices: { on_open: "When each recipient opens it", on_create: "All at once, now" }, helpText: "Leave empty for the default: all at once for video and PDFs over 5 pages. Links for allowed domains always make copies when opened." },
+      { key: "prepare", label: "Make copies", choices: { on_open: "When each recipient opens it", on_create: "All at once, now" }, helpText: "Leave empty for the default: all at once for PDFs over 5 pages. Links for allowed domains always make copies when opened." },
       { key: "download_limit", label: "Downloads per recipient", type: "integer" as const, helpText: "1 to 100. Leave empty or 0 for no limit." },
       { key: "webhook_id", label: "Webhook ID", helpText: "An Etchv webhook endpoint (wh_…) that receives an event each time a recipient opens the link." },
       { key: "idempotency_key", label: "Idempotency key", required: true, helpText: "Use a stable source event ID. Keep it unchanged when retrying so the same link is returned." },

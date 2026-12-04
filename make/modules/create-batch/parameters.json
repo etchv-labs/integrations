@@ -12,7 +12,7 @@
     "type": "buffer",
     "semantic": "file:data",
     "required": true,
-    "help": "A zip of up to 55 MB holding the images, PDFs, or MP4/MOV videos to watermark. Make's Archive module can create it."
+    "help": "A zip of up to 55 MB holding the images or PDFs to watermark. Make's Archive module can create it."
   },
   {
     "name": "items",

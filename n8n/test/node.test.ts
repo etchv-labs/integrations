@@ -107,7 +107,7 @@ test("n8n batch turns three incoming items into one batch and one paired output 
     return Response.json({ batch_id: batchId, status: "starting", item_count: 3, items: [0, 1, 2].map((index) => ({ index, status: "pending" })) }, { status: 202 });
   };
   try {
-    const names = ["a.pdf", "b.png", "c.mp4"];
+    const names = ["a.pdf", "b.png", "c.jpg"];
     const context = {
       getInputData: () => names.map((fileName) => ({ json: { fileName }, binary: { data: { fileName } } })),
       getCredentials: async () => ({ apiKey: "etchv_test" }),

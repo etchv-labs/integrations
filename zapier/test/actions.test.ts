@@ -60,11 +60,11 @@ test("Zapier submit actions offer an optional CPU/GPU accelerator", async () => 
       media: "documents", file: "https://files.example.test/new.pdf", filename: "new.pdf", idempotency_key: "event_000002", accelerator: "cpu",
     } });
     await integration.creates.submit_detection.operation.perform({}, { authData: { apiKey: "etchv_test" }, inputData: {
-      media: "videos", file: "https://files.example.test/new.mp4", filename: "new.mp4", idempotency_key: "event_000003", accelerator: "gpu",
+      media: "images", file: "https://files.example.test/new.png", filename: "new.png", idempotency_key: "event_000003", accelerator: "gpu",
     } });
     assert.deepEqual(calls.filter((url) => url.startsWith("https://api.etchv.com")), [
       "https://api.etchv.com/watermarks/documents/detect/async",
-      "https://api.etchv.com/watermarks/videos/detect/async?accelerator=gpu",
+      "https://api.etchv.com/watermarks/images/detect/async?accelerator=gpu",
     ]);
   } finally { globalThis.fetch = originalFetch; }
 });

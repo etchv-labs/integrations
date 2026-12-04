@@ -1,5 +1,5 @@
 /** Shared API contract for Etchv automation connectors. No credentials are logged. */
-export type Media = "images" | "documents" | "videos";
+export type Media = "images" | "documents";
 export type Operation = "embed" | "detect";
 /** Processing hardware. CPU is the API default; GPU needs Business or Enterprise and uses 3× credits. */
 export type Accelerator = "cpu" | "gpu";
@@ -17,16 +17,16 @@ export function acceleratorUsed(headers: Headers): Accelerator | undefined {
   return value === "cpu" || value === "gpu" ? value : undefined;
 }
 /** API input limits in MB; the workflow platform may impose a lower one. */
-export const MAX_UPLOAD_MB: Record<Media, number> = { images: 50, documents: 20, videos: 20 };
+export const MAX_UPLOAD_MB: Record<Media, number> = { images: 50, documents: 20 };
 /** Detection takes the files Etchv delivered, which can be larger than uploads. */
-export const MAX_DETECT_MB: Record<Media, number> = { images: 192, documents: 64, videos: 100 };
+export const MAX_DETECT_MB: Record<Media, number> = { images: 192, documents: 64 };
 /** Files above this go through an upload session instead of the request body. */
 export const LARGE_FILE_BYTES = 40 * 1024 * 1024;
 export const maxBytes = (media: Media, operation: Operation) =>
   (operation === "detect" ? MAX_DETECT_MB : MAX_UPLOAD_MB)[media] * 1024 * 1024;
 export const uploadLimitError = (media: Media, operation: Operation = "embed") =>
-  new Error(`Etchv ${operation === "detect" ? "checks" : "accepts"} ${media === "images" ? "images" : media === "documents" ? "PDFs" : "videos"} up to ${maxBytes(media, operation) / 1024 / 1024} MB.`);
-const UPLOAD_KINDS: Record<Media, string> = { images: "image", documents: "document", videos: "video" };
+  new Error(`Etchv ${operation === "detect" ? "checks" : "accepts"} ${media} up to ${maxBytes(media, operation) / 1024 / 1024} MB.`);
+const UPLOAD_KINDS: Record<Media, string> = { images: "image", documents: "document" };
 export type JobReceipt = {
   request_id: string;
   status: "queued" | "running" | "retrying" | "succeeded" | "failed";
@@ -51,7 +51,7 @@ export type JobResult =
 export const MAX_BATCH_ITEMS = 100;
 const BATCH_MEDIA: Record<string, Media> = {
   ...Object.fromEntries(["jpg", "jpeg", "png", "tif", "tiff", "psd", "psb", "gif", "bmp", "ppm", "webp"].map((ext) => [ext, "images"])),
-  pdf: "documents", mp4: "videos", mov: "videos",
+  pdf: "documents",
 };
 /** The media type a batch infers from a file name's extension, if it takes it. */
 export function batchMedia(filename: string): Media | undefined {
@@ -88,7 +88,7 @@ export type Batch = {
   [field: string]: unknown;
 };
 /** The fields a picker needs from an asset record (GET /assets). */
-export type AssetSummary = { id: string; name: string; kind: "source" | "watermarked"; media_type: "image" | "document" | "video"; [field: string]: unknown };
+export type AssetSummary = { id: string; name: string; kind: "source" | "watermarked"; media_type: "image" | "document"; [field: string]: unknown };
 export type AssetPage = { items: AssetSummary[]; next_cursor: string | null };
 /** The fields a picker needs from a storage destination (GET /storage/destinations). */
 export type StorageDestination = { id: string; name: string; provider: string; enabled: boolean; [field: string]: unknown };
@@ -322,7 +322,7 @@ export class EtchvClient {
     const manifest = input.items.map((item, index) => {
       const label = `File ${index + 1} (${item.filename})`;
       const media = batchMedia(item.filename);
-      if (!media) throw new Error(`${label}: batches take images, PDFs and MP4 or MOV videos, named with their extension.`);
+      if (!media) throw new Error(`${label}: batches take images and PDFs, named with their extension.`);
       if (!item.bytes.size) throw new Error(`${label} is empty.`);
       if (item.bytes.size > maxBytes(media, "embed")) throw new Error(`${label}: ${uploadLimitError(media).message}`);
       if (!item.data || typeof item.data !== "object" || Array.isArray(item.data) || !Object.keys(item.data).length) {

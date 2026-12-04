@@ -3,12 +3,12 @@ import { NodeOperationError } from "n8n-workflow";
 import { ACCELERATOR_HELP, EtchvClient, MAX_BATCH_ITEMS, addressList, type LinkPrepare, type Media, type Operation } from "../../core/etchv";
 
 /** Names this node to the API; keep the version equal to package.json. */
-const USER_AGENT = "etchv-n8n/0.1.0";
+const USER_AGENT = "etchv-n8n/0.2.0";
 
 export class Etchv implements INodeType {
   description: INodeTypeDescription = {
     displayName: "Etchv", name: "etchv", icon: "file:etchv.svg", group: ["transform"], version: 1,
-    description: "Watermark and detect images, PDFs, and videos", defaults: { name: "Etchv" },
+    description: "Watermark and detect images, PDFs and documents", defaults: { name: "Etchv" },
     inputs: ["main"], outputs: ["main"], credentials: [{ name: "etchvApi", required: true }],
     properties: [
       { displayName: "Operation", name: "operation", type: "options", default: "embed", options: [
@@ -20,7 +20,7 @@ export class Etchv implements INodeType {
         { name: "Create Traceable Link", value: "createLink", description: "Share a library file so each recipient opens their own watermarked copy" },
       ] },
       { displayName: "Media", name: "media", type: "options", default: "images", displayOptions: { show: { operation: ["embed", "detect"] } }, options: [
-        { name: "Image", value: "images" }, { name: "PDF", value: "documents" }, { name: "Video", value: "videos" },
+        { name: "Image", value: "images" }, { name: "Document", value: "documents" },
       ] },
       { displayName: "Input Binary Field", name: "binaryProperty", type: "string", default: "data", required: true, displayOptions: { show: { operation: ["embed", "detect", "batch"] } } },
       { displayName: "Reference Data (JSON)", name: "referenceData", type: "json", default: "{}", required: true, displayOptions: { show: { operation: ["embed", "batch"] } }, description: "For a batch, an expression here is evaluated for each incoming item" },
@@ -41,7 +41,7 @@ export class Etchv implements INodeType {
       { displayName: "Expires At", name: "expiresAt", type: "dateTime", default: "", displayOptions: { show: { operation: ["createLink"] } }, description: "Default 30 days from now, or sooner if the source file expires first. At most a year" },
       { displayName: "Make Copies", name: "prepare", type: "options", default: "", displayOptions: { show: { operation: ["createLink"] } }, options: [
         { name: "Default", value: "" }, { name: "When Each Recipient Opens It", value: "on_open" }, { name: "All at Once, Now", value: "on_create" },
-      ], description: "The default makes them all at once for video and PDFs over 5 pages. Links for allowed domains always make copies when opened" },
+      ], description: "The default makes them all at once for PDFs over 5 pages. Links for allowed domains always make copies when opened" },
       { displayName: "Downloads per Recipient", name: "downloadLimit", type: "number", default: 0, typeOptions: { minValue: 0, maxValue: 100 }, displayOptions: { show: { operation: ["createLink"] } }, description: "1 to 100; 0 for no limit" },
       { displayName: "Webhook ID", name: "webhookId", type: "string", default: "", displayOptions: { show: { operation: ["createLink"] } }, description: "An Etchv webhook endpoint (wh_…) that receives an event each time a recipient opens the link" },
       { displayName: "Storage Destination ID", name: "storageDestinationId", type: "string", default: "", displayOptions: { show: { operation: ["embed", "batch"] } } },
