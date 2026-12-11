@@ -231,7 +231,7 @@ export default defineApp({
         return { filename: result.filename, file: await z.stashFile(bytes, bytes.length, result.filename, result.bytes.type || "application/octet-stream"),
           ...(result.accelerator ? { accelerator: result.accelerator } : {}) };
       }, outputFields: [{ key: "file", type: "file" }, { key: "filename" }, { key: "accelerator", label: "Accelerator used" }],
-      sample: { filename: "marked.png", file: "https://example.com/marked.png", accelerator: "cpu" } },
+      sample: { filename: "photo-watermarked.png", file: "https://example.com/photo-watermarked.png", accelerator: "cpu" } },
     },
     download_asset: {
       key: "download_asset", noun: "Asset", display: { label: "Download Asset", description: "Download an available Etchv asset by ID." },
@@ -241,7 +241,7 @@ export default defineApp({
           const result = await client(bundle).asset(bundle.inputData.asset_id);
           const bytes = Buffer.from(await result.bytes.arrayBuffer());
           return { filename: result.filename, file: await z.stashFile(bytes, bytes.length, result.filename, result.bytes.type || "application/octet-stream") };
-        }, outputFields: [{ key: "file", type: "file" }, { key: "filename" }], sample: { filename: "marked.png", file: "https://example.com/marked.png" } },
+        }, outputFields: [{ key: "file", type: "file" }, { key: "filename" }], sample: { filename: "photo-watermarked.png", file: "https://example.com/photo-watermarked.png" } },
     },
   },
 });
